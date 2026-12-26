@@ -33,14 +33,28 @@ the repository root, one file per component.
 | `*.spec.ts` | Playwright directly. Reserved. Playwright itself is installed — it supplies the browser the story run drives — but no suite of this kind exists. |
 
 Files are named for what they cover rather than mirroring a source path: `ports.test.ts`,
-`platformSpecs.test.ts`, `lockup.test.ts`, `route.test.ts`.
+`platformSpecs.test.ts`, `game.test.ts`, `play.test.ts`.
 
-Two files in `tests/` are not tests. `platform.ts` resolves what the package ships
+Six files in `tests/` are not tests. `platform.ts` resolves what the package ships
 through its own `exports` subpaths and refuses any path outside `node_modules`, because a
 resolve that fell back to a copy in this repository would stay green while proving
 nothing about the package this game actually installs. `restated.ts` is this game's table
-of the platform clauses its modules restate, empty until it restates one. The `include`
-glob is `tests/**/*.test.ts`, so both are imported and never collected.
+of the platform clauses its modules restate, empty until it restates one. `engine.ts` and
+`engineRestated.ts` are the same two for the engine's package, and `engine.ts` also makes
+the engine ready for a test. `allium.ts` reads a module's clauses and figures as text, for
+both comparisons. `puzzle.ts` is the one puzzle every test and story plays: a fixed seed,
+with the engine making the puzzle and solving it. The `include` glob is
+`tests/**/*.test.ts`, so all six are imported and never collected.
+
+## The engine in a test
+
+No test fakes the engine. What the game promises is which of the board's operations it
+asks and when, and the only honest evidence of that is the board the engine hands back.
+So a test that plays calls `readyEngine` in `beforeAll`, which reads the WebAssembly off
+the disk, because jsdom has nowhere to fetch it from, and hands the bytes to the loader
+the page uses. The ports are still fakes: an in-memory store, and a random port that
+draws the fixture's seed, which is what makes every run play the same puzzle. A story
+does the same in Chromium, where the engine is fetched as the page fetches it.
 
 ## Conventions
 
@@ -109,10 +123,16 @@ should be deleted rather than covered; see
 | --- | --- |
 | `ports.test.ts` | The three ports here, storage, randomness and the clock: real adapter and fake, including the failure paths an unusable store produces. Managed by the template; a port this game adds gets its cases appended at the end. |
 | `platformSpecs.test.ts` | The six figures `src/lib/config.ts` mirrors, held equal to the modules `@steven-cutting/biscuit-games` ships and to any module under `docs/specs/` that states them; and every clause `tests/restated.ts` lists, held to the platform's text word for word. |
+| `engineSpecs.test.ts` | Every clause `tests/engineRestated.ts` lists, held word for word to the module `@steven-cutting/pawdoku-wasm` ships; the side of a box and the names of the tiers, held to the engine's statement of each; and the installed version against the pin. |
+| `config.test.ts` | The figures `pawdoku.allium` alone states, held equal to `src/lib/config.ts`. |
+| `cells.test.ts` | The words a cell is named with, the answer a cell carries from its latest check, and what a check is answered with. |
+| `kept.test.ts` | The kept game written and read back, and everything on a device that is refused as one. |
+| `game.test.ts` | The game on fake ports and the real engine: starting, what is offered of each kind of cell, entry in both modes, erase, undo and redo, checks, solved, and arriving at a kept game or at one that cannot be reopened. |
+| `board.test.ts`, `pad.test.ts`, `newPuzzle.test.ts` | Each component by role and name: every cell a named control, the single tab stop and the arrow keys; every key reporting its press and shown unavailable when not offered; the tiers by number. |
+| `play.test.ts` | The Play surface handed a real game and a fake keyboard: every state reaching the page as words and controls, and every control and typed key reaching the game. |
 | `lockup.test.ts` | That the lockup names this game after the platform, with the mark silent. This game's file. |
-| `route.test.ts` | The page: the heading the platform header draws for this game, and a main landmark to put the game in. This game's file. |
-| `prototypes/board/tests/` | The Python model of `board.allium`, in pytest: `sudoku.allium`'s setting and play rules, one scenario per guarantee of the Playing surface with the board rendered as text into an inline snapshot after each step, the Recording contract, and every named invariant of both modules held after every stimulus, except the two that `just proto-typecheck` proves from the types. A model of the specification, not a test of the application. |
-| `stories/` | Each component rendered in every state its surface names, in Chromium with axe over every one, and the figures only a layout engine can produce: the seed story frames the header at the narrowest supported width and measures every control there. |
+| `route.test.ts` | The page: the heading the platform header draws for this game, a main landmark, and arriving at the way to a puzzle once the engine has loaded. The one test on the device's own ports. This game's file. |
+| `stories/` | Each component rendered in every state its surface names, in Chromium with axe over every one, and the figures only a layout engine can produce: the header, the board, the keys and the whole page are each framed at the narrowest supported width and measured there. |
 
 ## Related pages
 

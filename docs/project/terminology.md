@@ -13,15 +13,25 @@ them loosely is how a review ends up arguing about vocabulary instead of behavio
 
 ## The game
 
-The game adds a row for every term its specification names. The Sudoku terms are
-`sudoku.allium`'s, which picks one word where the game's literature has several, the
-solving terms are `solver.allium`'s, the terms of a puzzle in play are `board.allium`'s,
-and the terms of a person solving are `technique.allium`'s and its four models'.
+The game adds a row for every term its specification names. Most of the rows below are
+the engine's words, which the game uses as they stand. Every module this table names
+except the root module is libpawdoku's: it lives under `docs/specs/` in
+`steven-cutting/libpawdoku` and arrives in `@steven-cutting/pawdoku-wasm` under `specs/`.
+The Sudoku terms are that repository's `sudoku.allium`'s, which picks one word where the
+game's literature has several, the solving terms are its `solver.allium`'s, the terms of a
+puzzle in play are its `board.allium`'s, and the terms of a person solving are its
+`technique.allium`'s and its four models'.
 
 | Term | Meaning |
 | --- | --- |
 | Player | Whoever is at the device. One at a time, and nothing here knows of a second. |
 | Play surface | Where Pawdoku is played: the platform's cells and keys in an arrangement this game decides. `Play` is its name in the root module. |
+| Game | In `pawdoku.allium`: the one puzzle in play on a device, with the tier and seed it was made from, the cell selected and the entry mode. A device holds at most one. Never session. |
+| Tier | One of the generator's five construction settings, offered by number. It makes no claim about how a puzzle solves. A term of libpawdoku's `generation.allium`. Never level or difficulty. |
+| Seed | The whole number a puzzle is made from, drawn on the device. With the tier and the two versions the engine names, it replays the puzzle. |
+| Selected | Of a cell: the one entry goes to. One at most; any cell may be, a given too. |
+| Entry mode | Whether a digit pressed is placed in the selected cell or written there as a mark: digits or notes. The control that sets it is labelled Notes. |
+| Kept | Of a game: written to the device after every operation the board admits, and had again on arrival. Discarded when it cannot be reopened. |
 | Puzzle | One game of Sudoku: a grid, the givens its setter supplied, and whether it is solved. |
 | Setter | Whoever or whatever supplies a puzzle's givens. The rules say what it may pose, never how it finds one. |
 | Cell | One position of the grid, at a row and a column, holding a digit or empty. A rules concept: the platform's play cell is what draws one. |
@@ -33,14 +43,14 @@ and the terms of a person solving are `technique.allium`'s and its four models'.
 | Well-posed | Having exactly one solution. Every puzzle a setter may pose is. Never proper. |
 | Conflict | Two peers holding the same digit. The rules permit it and both cells are in it. |
 | Solved | Every cell holds a digit and none conflicts. Final: a solved puzzle takes no more moves. |
-| Board | The puzzle in play: a puzzle, a note in every cell, the moves made and the checks asked. `board.allium`'s, as are the six terms below. A board draws nothing; what draws one is a rendering. |
+| Board | The puzzle in play: a puzzle, a note in every cell, the moves made and the checks asked. A term of libpawdoku's `board.allium`, as are the six below. A board draws nothing; what draws one is a rendering. |
 | Move | One of the four things a player does to a board: place a digit, erase one, write a mark or strike one. Recorded with what it displaced, so it can be taken back exactly. Standing until undone; undone until re-taken, or discarded by a new move. |
 | Undo, redo | Taking back the latest standing move, and re-taking the latest move undone. Both stop once the puzzle is solved. |
 | Reading back | The board as it stood once any move and no later one had been made, read from the moves and never by taking any back. |
 | Check | On the board: the player's question whether one cell's digit is the solution's, answered yes or no and never with a digit. Every check is kept and none is a move. In `lapse.allium` a different thing under the same word, below. |
 | Record, reopen | A board written down whole, and the board had again from it: the same puzzle, digits, notes, moves, undone moves and checks. What a record is made of is a store's, behind the storage port. |
 | Upkeep | Striking a placed digit from its peers' marks. On the board it is always whole, hidden notes included; in `technique.allium` a profile's upkeep is the unit kinds it reaches. |
-| Candidate | A digit a cell may still hold while givens are being solved. `solver.allium`'s, as are the seven terms below. |
+| Candidate | A digit a cell may still hold while givens are being solved. A term of libpawdoku's `solver.allium`, as are the seven below. |
 | Search | The solving of one set of givens, from the moment they are handed over to its verdict. |
 | Branch | One grid of candidates within a search. One works at a time, and a guess splits it into a child for each candidate of one cell. |
 | Propagate | To strike a placed digit from its peers' candidates and place the singles that leaves, until nothing more follows. |
@@ -48,7 +58,7 @@ and the terms of a person solving are `technique.allium`'s and its four models'.
 | Contradiction | A branch that can hold no solution: a cell with no candidate, a unit with no place for a digit, or a cell that is the only place for two digits. |
 | Verdict | What a search concludes of its givens: none, one or many solutions. One is well-posed. |
 | Solution | A full grid with no conflict that holds every given. What a solved branch holds. |
-| Technique | A named way a person deduces something from a grid: a full unit, a cross-hatch, a naked or hidden single, pointing, claiming, a naked or hidden subset, and the rest of `technique.allium`'s catalogue. |
+| Technique | A named way a person deduces something from a grid: a full unit, a cross-hatch, a naked or hidden single, pointing, claiming, a naked or hidden subset, and the rest of the catalogue in libpawdoku's `technique.allium`. |
 | Ladder | The order techniques are tried in, cheap and local before dear and global. A technique's rank is its place on it. |
 | Deduction | One place a technique holds on a grid: where, with which digits, and what it places or strikes. |
 | Placement | A digit a deduction, or a guess, puts in a cell. |
@@ -92,6 +102,7 @@ and the terms of a person solving are `technique.allium`'s and its four models'.
 | Guarantee | A named prose assertion on a surface. Acceptance criteria, not aspiration. |
 | Port | An interface standing in front of a side effect, with a real adapter and an in-memory fake. Three are in `src/lib/ports/`; the device's preferences and its keyboard are the platform package's. |
 | Platform | Biscuit Games: the repository that decides everything Pawdoku would share with another game. See [The platform upstream](platform.md). |
+| Engine | libpawdoku: the repository that decides every rule of Sudoku, built to WebAssembly and installed as `@steven-cutting/pawdoku-wasm`. See [Decision 0012](../decisions/0012-the-engine-is-a-package.md). |
 | Exact | The platform's name for a mark that is wholly right, after the token that paints it. A game whose rules use another word translates it where a mark reaches something rendered. |
 | Fake | The in-memory implementation of a port, used by tests. Not a mock: it behaves, rather than recording calls. |
 | Gate | A check that can fail the build. Listed in [Quality gates](../reference/quality-gates.md). |
@@ -100,5 +111,4 @@ and the terms of a person solving are `technique.allium`'s and its four models'.
 ## Related pages
 
 - [Specifications](../explanation/specifications.md)
-- [Modelling a human Sudoku solver](../explanation/human-solving.md)
 - [Repository map](repository-map.md)

@@ -55,6 +55,18 @@ storybook-browsers:
 storybook-browsers-deps:
     npm run storybook:browsers:deps
 
+# Until the engine's first release, the engine is a file under vendor/ rather
+# than a version from the registry (decision 0012). This packs the package a
+# libpawdoku checkout built with its own `just wasm-build`, puts it in place of
+# the copy under vendor/, and pins and locks it. It reaches no network and
+# installs nothing: run `just sync` after it, as after any relock.
+vendor-engine checkout="../libpawdoku":
+    test -f "$1/crates/pawdoku-wasm/pkg/package.json" || { printf '%s\n' "$1 holds no built package; run just wasm-build there first" >&2; exit 2; }
+    rm -f vendor/steven-cutting-pawdoku-wasm-*.tgz
+    npm pack "$1/crates/pawdoku-wasm/pkg" --pack-destination vendor
+    npm pkg set "dependencies.@steven-cutting/pawdoku-wasm=file:$(ls vendor/steven-cutting-pawdoku-wasm-*.tgz)"
+    just lock
+
 # ---------------------------------------------------------------- develop ---
 
 dev:
@@ -76,12 +88,6 @@ format:
     uv run --frozen ruff check --fix-only .
     uv run --frozen ruff format .
     npm run format
-
-# Accepts changed renderings in the prototype's inline snapshots. Read them
-# first: the renderings are the review, and this recipe writes whatever the
-# model now says into the test files.
-proto-accept:
-    uv run --frozen pytest --inline-snapshot=fix
 
 fix:
     -uv run --frozen prek run --all-files --config .pre-commit-fix.yaml
@@ -118,17 +124,6 @@ storybook-build:
 # measured for coverage — the floor over src/lib/** stays a claim about tests/.
 storybook-test:
     npm run storybook:test
-
-# The prototype's types, under mypy --strict. A given cell's type has no move
-# to take, so this is where two of the spec's invariants are proved.
-proto-typecheck:
-    uv run --frozen mypy
-
-# The executable model of docs/specs/board.allium under prototypes/board/,
-# held to the spec's invariants after every step. Not the application. Changed
-# renderings are accepted, after reading, by `just proto-accept`.
-proto-test:
-    uv run --frozen pytest
 
 # --------------------------------------------------------------- documents ---
 

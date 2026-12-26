@@ -1,3 +1,5 @@
+import type { Tier } from '@steven-cutting/pawdoku-wasm';
+
 /**
  * Values the specifications declare in their `config` blocks.
  *
@@ -8,8 +10,8 @@
  * All six are the platform's, stated in the modules
  * `@steven-cutting/biscuit-games` ships and restated by name in this game's
  * root module. `tests/platformSpecs.test.ts` holds this file, that module and
- * the shipped text equal. A figure this game alone states — an attempt count,
- * a board size — belongs below these, mirrored from the module that states it.
+ * the shipped text equal. The figures this game alone states are below
+ * them, mirrored from `pawdoku.allium` and held to it by `tests/config.test.ts`.
  */
 
 /**
@@ -59,3 +61,19 @@ export const MINIMUM_STATE_SEPARATION = 3.0;
  * worth reading before either number is touched.
  */
 export const MINIMUM_MARK_SEPARATION = 2.0;
+
+/**
+ * `pawdoku.allium` — `config.box_side`, as the engine's `sudoku.allium` states it.
+ *
+ * A box is this many cells along each side, and the grid this many boxes, so
+ * `config.side` is its square: nine cells to a row, and the digits one to nine.
+ */
+export const BOX_SIDE = 3;
+export const SIDE = BOX_SIDE * BOX_SIDE;
+
+/**
+ * `pawdoku.allium` — `config.first_tier`, as the engine's binding names it.
+ *
+ * The tier offered before the player has chosen one.
+ */
+export const FIRST_TIER: Tier = 'Three';

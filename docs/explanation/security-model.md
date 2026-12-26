@@ -18,9 +18,11 @@ Very little, and that is the point.
 
 - **Nothing is collected.** No analytics, no telemetry, no error reporting, no cookies.
   Nothing leaves the browser.
-- **Nothing is stored remotely.** Whatever the game keeps, its settings and a game in
-  progress, lives in device storage and is never uploaded. There is nowhere to upload them
-  to.
+- **Nothing is stored remotely.** What the game keeps, the game in play, lives in device
+  storage and is never uploaded. There is nowhere to upload it to.
+- **Nothing is fetched but the game itself.** A puzzle is made on the device, by the
+  engine, from a seed drawn on the device. The engine is WebAssembly served from the same
+  origin as the page, beside it.
 - **There are no credentials in the product.** No sign-in, no tokens, nothing secret in
   the build or the bundle. The `ripsecrets` gate exists to keep it that way. The
   repository *stores* exactly one secret and it belongs to the toolchain, not to the game: a
@@ -38,8 +40,14 @@ own purpose-and-scope page is where it is stated.
 ## What is deliberately not secure
 
 **Nothing prevents a player cheating themselves.** Whatever this game holds in memory or
-in device storage, a player with developer tools can read. There is no opponent and no
-leaderboard, so there is nobody to cheat but themselves.
+in device storage, a player with developer tools can read. The kept game holds the seed
+its puzzle was made from, and the engine that solves it is in the page. There is no
+opponent and no leaderboard, so there is nobody to cheat but themselves.
+
+**What is read back from the device is not trusted.** Storage is somewhere other software
+can write. The kept game is parsed and checked before any of it is used, and its record
+is reopened by the engine, which refuses one it cannot read. A value that fails either is
+removed, and nothing of it is shown.
 
 ## What the build defends
 
@@ -47,7 +55,9 @@ leaderboard, so there is nobody to cheat but themselves.
   fails if a manifest and its lockfile disagree. GitHub Actions are pinned to commit
   SHAs, not to mutable tags. One dependency comes from GitHub Packages rather than the
   public registry, pinned and locked like the rest; the scope line in `.npmrc` is what
-  keeps every other package on npmjs.
+  keeps every other package on npmjs. One more, the engine, is a file in this repository
+  until it is published: `package-lock.json` holds its hash as it would a registry's, so
+  a copy under `vendor/` that changed without a relock fails `npm ci`.
 - **Workflow permissions.** CI runs with `contents: read` and `packages: read`, the second
   so the install can read the design system with the run's own token. Only the Pages
   deployment holds `pages: write` and `id-token: write`, and only Chromatic holds

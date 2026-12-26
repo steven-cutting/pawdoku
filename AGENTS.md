@@ -29,7 +29,8 @@ These hold everywhere. Breaking one is a defect, not a trade-off.
 
 1. **The specifications are the source of truth for behaviour.** No rule,
    threshold or wording that `docs/specs/` states is re-decided in code. When
-   the code needs to differ, change the spec first and say why.
+   the code needs to differ, change the spec first and say why. The engine's
+   rules are stated in libpawdoku's specifications, and are changed there.
 2. **Svelte 5 runes only.** `$props`, `$state`, `$derived`, `$effect`. No legacy
    reactive statements and no `createEventDispatcher`; child-to-parent
    communication passes callbacks as props. Enforced by review and by
@@ -169,8 +170,8 @@ the decision records it ships under `docs/decisions/`:
 
 Deliberate deviations for this repository, each recorded in
 [the decision records](docs/decisions/README.md):
-[Decision 0011](docs/decisions/0011-executable-prototypes.md), executable models
-of specifications under `prototypes/`, gated by `just proto-typecheck` and
-`just proto-test`. Record one here
-when this game departs from the template, and change the template instead
-when the departure would suit every game.
+[Decision 0012](docs/decisions/0012-the-engine-is-a-package.md), the engine's
+specifications live in `steven-cutting/libpawdoku`, arrive in the package
+`@steven-cutting/pawdoku-wasm`, and are restated here and held equal by test.
+Record one here when this game departs from the template, and change the
+template instead when the departure would suit every game.

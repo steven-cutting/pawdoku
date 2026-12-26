@@ -6,8 +6,11 @@ A sudoku puzzle game for Biscuit Games.
 
 Pawdoku is a Biscuit Games game: a single-page static site with no backend, no
 accounts and no telemetry. It runs entirely in the browser and is published to GitHub
-Pages as a project site beneath `/pawdoku/`. Every rule comes from the
-specifications in `docs/specs/`.
+Pages as a project site beneath `/pawdoku/`. A player picks a tier and plays a classic
+Sudoku made on their own device, with notes, undo and a check of one digit at a time, and
+finds the game as they left it on the next visit. What the game does is stated in
+`docs/specs/`; the rules of Sudoku are the engine's,
+[libpawdoku](https://github.com/steven-cutting/libpawdoku).
 
 ## Quick start
 
@@ -39,12 +42,14 @@ just check    # every gate, read-only, proving the worktree is unchanged
 ```text
 src/lib/brand.ts     The one place this game's name is written
 src/lib/ports/       Every side effect, each with an in-memory fake
+src/lib/game/        The game: what it asks of the engine, and when
 src/lib/components/  Svelte 5 components, runes only
 src/routes/          Prerendered routes
 tests/               Vitest suites, never colocated
 stories/             Svelte CSF stories, one per component
 docs/                The handbook
 docs/specs/          Allium specifications — the source of truth for behaviour
+vendor/              The engine package, until its first release
 ```
 
 ## Documentation

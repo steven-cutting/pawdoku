@@ -8,34 +8,35 @@ requires: []
 
 # Work with the specifications
 
-The Allium modules under `docs/specs/` decide what the game does: the root module named
-after its slug, and the modules the game adds beside it. This page is the procedure;
+The Allium module under `docs/specs/` decides what the game does: the root module, named
+after its slug. The engine's nine modules — the rules of Sudoku, the puzzle in play, the
+solver, the generator and the models of a person solving — are under `docs/specs/` in
+`steven-cutting/libpawdoku`, and the package `@steven-cutting/pawdoku-wasm` ships them
+under `specs/`. This page is the procedure;
 [Specifications](../explanation/specifications.md) is the reasoning.
 
 ## Find the module that owns the behaviour
 
 | Module | Owns |
 | --- | --- |
-| `<slug>.allium`, the root module | The six figures the platform also states, and the `Play` surface with its one guarantee. A module that needs a figure or the `Play` surface imports this one. |
-| `sudoku.allium` | The rules of classic Sudoku and nothing about how they look: the grid, its units and peers, what a setter may pose, the two moves a player has, conflicts, and when a puzzle is solved. It imports nothing; a module that draws the rules imports it and the root. |
-| `board.allium` | The puzzle in play: one board a puzzle, a note in every cell with upkeep, the four moves with exact undo and redo, the board as it stood after any move, the check of one cell against the solution, and the record a board is written to and reopened from. It imports `sudoku.allium` alone and puts every placement and erasure to the rules' own moves. |
-| `solver.allium` | What decides whether a set of givens is well-posed: the search, its branches and candidates, propagation by singles, contradiction, the guess on a cell with the fewest candidates, and the verdict of none, one or many with the solutions found. It imports `sudoku.allium`, which does not import it, and says nothing of how a solver is stored or made fast. |
-| `technique.allium` | The shared catalogue of 29 named techniques, proof obligations and acceptance schemas; the grid and coarse profile that `reach`, `effort` and `lapse` read; and the record of how its earlier open questions were resolved. It imports `sudoku.allium` alone. |
-| `reach.allium` | The player model in which a limit hides a deduction: what a profile sees, which deduction it takes next, how far it gets through a set of givens, and the hint it would be given in a puzzle in play. It imports `sudoku.allium` and `technique.allium` and none of the other three models. |
-| `effort.allium` | The player model in which a limit makes a deduction dear: the price of a step, escalation past the profile, and a puzzle priced end to end. Coarse: the figures are open questions. Same imports as `reach.allium`. |
-| `lapse.allium` | The player model in which a limit leads to error: upkeep of marks, checks, guesses and repairs, rated by steps and by the count of each kind, asked for by `Tackle`. Coarse and deterministic, with the record of how its open questions were resolved. Same imports as `reach.allium`. |
-| `human-solving.allium` | Bounded attention and memory, independent experience, fallible beliefs and notes, explicit effort and seeded attempts, plus profile-relative repeated assessment. The fourth player model and the one with chance in it, drawn through the randomness port. Owns its finer profile, four presets and the projection onto `technique.allium`'s profile. Same imports as `reach.allium`. |
+| `<slug>.allium`, the root module | The six figures the platform also states, and what is the game's own to decide: where a puzzle comes from, the one game a device holds and how it is kept between visits, how a digit is entered, and the `Play` and `Puzzle` surfaces a player meets. A module that needs a figure or a surface imports this one. |
+
+Behaviour the engine owns is not changed here. A rule of Sudoku, a move on the board, a
+verdict, a generated puzzle or a model of a player is changed in libpawdoku's modules and
+reaches this game as a version of the package; what this repository changes is the root
+module's restatement of it, in the same change that takes the version.
 
 Each module opens with `Scope`, `Includes` and `Excludes`. If your change falls under
-another module's `Excludes`, it belongs there.
+a module's `Excludes`, it belongs to the module that passage names.
 
 ## Change behaviour
 
 1. Change the specification first. Add or amend the rule, its triggers, its guards and
    its outcomes.
 2. Check the modules that depend on it. A module others import is depended on by each of
-   them, so a change to a trigger or an entity ripples, and a restated platform clause is
-   held to the platform's text by `tests/platformSpecs.test.ts`.
+   them, so a change to a trigger or an entity ripples. A restated platform clause is held
+   to the platform's text by `tests/platformSpecs.test.ts`, and a restated engine clause
+   is held to the engine's text the same way, by `tests/engineSpecs.test.ts`.
 3. Derive tests from the changed clauses and confirm they fail before implementing. A
    test that is green before you write any code is either already covered or vacuous.
 4. Implement until they pass, without weakening any test.
@@ -121,8 +122,8 @@ state the adjacency in the guarantees of the surfaces concerned — and no waive
 readers sit in another module is reported, although the language has always allowed a
 module to read another's fields. It also does not count a use inside a projection's
 `where` predicate, so a derived value read only as `moves where is_next_to_redo` is
-reported as unused; `board.allium` answers that with an invariant that states a true
-property of the value, which is the better route than a waiver. A waiver for it is
+reported as unused; libpawdoku's `board.allium` answers that with an invariant that states
+a true property of the value, which is the better route than a waiver. A waiver for it is
 legitimate on these terms, but read the definition twice before writing one: the
 diagnostic can be wrong about the language and still right that the declaring module has
 something true to say about the field, such as the property its readers exist to

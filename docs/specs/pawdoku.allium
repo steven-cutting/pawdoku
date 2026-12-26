@@ -3,30 +3,60 @@
 -- Pawdoku — the game
 --
 -- Scope
---   The root module of this game's specification. It states the figures the
---   platform also states, so the gate can hold the two equal, and one surface
---   with one guarantee, so the specification is checked rather than merely
---   present. The rules of the game are sudoku.allium's, a module beside this
---   one that imports nothing. How those rules are drawn is still to be
---   specified, in modules that import both.
+--   The root module of this game's specification, and the whole of what is
+--   the game's own to decide: where a puzzle comes from, the one game a
+--   device holds and how it is kept between visits, which cell a digit goes
+--   to and whether it goes as a digit or as a mark, and the Play surface a
+--   player meets. The rules of sudoku, the board in play and the making of a
+--   puzzle are the engine's, specified in libpawdoku's sudoku.allium,
+--   board.allium and generation.allium, which the package
+--   @steven-cutting/pawdoku-wasm ships under specs/. This module restates the
+--   little of them it reads and decides none of it again.
 --
 -- Includes
 --   - The six figures @steven-cutting/biscuit-games states in
 --     appearance.allium, operation.allium and play-surfaces.allium, restated
 --     under the same names so tests/platformSpecs.test.ts can hold each equal
 --     to the shipped text and to src/lib/config.ts.
---   - The Play surface: the one surface the game has before it has a game,
---     and the width it has to lay out in.
+--   - The game: one puzzle in play on a device, the tier it was asked for
+--     and the seed it was made from.
+--   - Starting a puzzle: a tier of the player's choosing and a seed drawn on
+--     the device, put to the engine's basic generator, whose givens open the
+--     board.
+--   - Entry: the selected cell, the two ways a digit is entered, and what
+--     each of the engine's seven operations is asked for.
+--   - Keeping: the game written to the device after every change and had
+--     again on the next visit, and what happens to one that cannot be.
+--   - The Play surface: what a player sees of the board, in which words, and
+--     the width it has to lay out in.
 --
 -- Excludes
---   - Play. Rules, entities, outcomes and what any mark means belong to the
---     modules the game adds; this one names none of them.
+--   - The rules. What a given, a peer, a conflict and solved are, what a
+--     move may do, undo and redo, the check, the record and what reopening
+--     one must satisfy are board.allium's and sudoku.allium's. A guard
+--     written below restates the engine's own, so that the surface offers
+--     nothing the engine would refuse.
+--   - How a puzzle is made. The five tiers, the draws a seed stands for and
+--     the givens they give are generation.allium's. Nothing here says a
+--     tier's puzzles are harder or easier than another's, because nothing
+--     there does.
+--   - Hints, timers, statistics and settings. None exists yet.
 --   - Colour values, markup and mechanics. The figures below are thresholds a
 --     rendering either meets or does not, and they name no colour.
 --
 -- Dependencies
 --   None. This is the root module. Allium has no cross-repository import, so
---   the platform's three modules are held equal by test rather than imported.
+--   the platform's three modules and the engine's nine are held equal by
+--   test where this module restates them, never imported:
+--   tests/platformSpecs.test.ts for the platform's and
+--   tests/engineSpecs.test.ts for the engine's.
+--
+-- Vocabulary
+--   The engine's words stand: given, digit, peer, conflict, solved, note,
+--   mark, move, check, record, reopen, tier, seed. To them: game, the puzzle
+--   in play on this device with what it was made from; selected, of the one
+--   cell entry goes to; entry mode, whether a digit pressed is placed or
+--   written as a mark; kept, of a game written to the device.
 
 ------------------------------------------------------------
 -- Given
@@ -36,6 +66,43 @@ given {
     -- How wide the surface has to lay out in, in CSS pixels. The device
     -- decides it and the game only ever lays out to it.
     viewport_width: Integer
+}
+
+------------------------------------------------------------
+-- Enumerations
+------------------------------------------------------------
+
+-- generation.allium's five tiers, under its names. A tier is a construction
+-- setting: tier_1 leaves the most givens and tier_5 the fewest, and that is
+-- all a tier says.
+enum Tier { tier_1 | tier_2 | tier_3 | tier_4 | tier_5 }
+
+-- What a digit pressed does: placed in the cell, or written in its note.
+enum EntryMode { digits | notes }
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- The puzzle in play on this device. There is at most one. Its board is the
+-- engine's, opened on the givens the puzzle was made with or reopened from
+-- its record; it is not a field here because Allium cannot name a type across
+-- repositories, and every clause that reads it says so in words.
+entity Game {
+    -- What the puzzle was made from. Kept with it, beside the two versions
+    -- the engine names, because together they replay it.
+    tier: Tier
+    seed: Integer
+
+    entry_mode: EntryMode
+
+    -- The one cell entry goes to, by its row and column, each from one to
+    -- config.side. Any cell may be selected, a given too. Both are absent
+    -- until the player selects one, and both are set together.
+    selected_row: Integer?
+    selected_column: Integer?
+
+    has_selection: selected_row != null and selected_column != null
 }
 
 ------------------------------------------------------------
@@ -61,28 +128,254 @@ config {
     -- tests/platformSpecs.test.ts.
     minimum_state_separation: Decimal = 3.0
     minimum_mark_separation: Decimal = 2.0
+
+    -- sudoku.allium's figure under its name, so that no clause below carries
+    -- a bare number. The side of the grid is its square. Held equal to the
+    -- engine's text by tests/engineSpecs.test.ts.
+    box_side: Integer = 3
+    side: Integer = box_side * box_side
+
+    -- One past the largest seed: two to the sixty-fourth, which is every
+    -- seed the engine's seeded stream takes.
+    seed_limit: Integer = 18446744073709551616
+
+    -- The tier offered before the player has chosen one: the middle of the
+    -- five, and no claim about it.
+    first_tier: Tier = tier_3
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+rule StartPuzzle {
+    when: StartPuzzle(tier)
+
+    -- drawn_seed is a black box: a whole number from zero up to
+    -- config.seed_limit, every one equally likely, drawn on the device from
+    -- its cryptographic source. The engine's basic generator is asked for
+    -- this tier with the draws that seed stands for, and the engine's board
+    -- is opened on the givens it gives. Starting replaces the game in play,
+    -- if there is one, and asks nothing twice: choosing a tier is the
+    -- confirmation.
+    let seed = drawn_seed(config.seed_limit)
+
+    ensures:
+        for game in Games:
+            not exists game
+        Game.created(
+            tier: tier,
+            seed: seed,
+            entry_mode: digits,
+            selected_row: null,
+            selected_column: null
+        )
+}
+
+rule SelectCell {
+    when: SelectCell(game, row, column)
+
+    requires: row >= 1 and row <= config.side
+    requires: column >= 1 and column <= config.side
+
+    ensures:
+        game.selected_row = row
+        game.selected_column = column
+}
+
+rule ChooseEntryMode {
+    when: ChooseEntryMode(game, mode)
+
+    ensures: game.entry_mode = mode
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+invariant OneGameToADevice {
+    Games.count <= 1
+}
+
+invariant SeedsAreTheEnginesSeeds {
+    for game in Games:
+        game.seed >= 0 and game.seed < config.seed_limit
+}
+
+invariant ASelectionIsACellOfTheGrid {
+    for game in Games:
+        (game.selected_row = null and game.selected_column = null)
+            or (game.has_selection
+                and game.selected_row >= 1 and game.selected_row <= config.side
+                and game.selected_column >= 1 and game.selected_column <= config.side)
 }
 
 ------------------------------------------------------------
 -- Surfaces
 ------------------------------------------------------------
 
--- Where the game is played. Today it carries nothing but the platform's
--- chrome and the room the game will take; every surface the game adds is
--- reached from here.
+-- Where the game is played: the page, whether or not a puzzle is in play.
+-- It carries the platform's chrome and the way to a puzzle, and the Puzzle
+-- surface below when there is one.
 surface Play {
     let within_supported_width = viewport_width >= config.narrowest_supported_width
 
     exposes:
         within_supported_width
+        config.first_tier
+
+    provides:
+        StartPuzzle(tier)
 
     @guarantee EveryFigureHoldsAtTheNarrowestWidth
         -- Every control on this surface is at least config.minimum_touch_target
-        -- across in both directions; its text reaches
+        -- across in both directions, but for the two shapes operation.allium
+        -- exempts, of which this surface has the first: a row of like
+        -- controls sharing the full width that would need more room than it
+        -- is given. A row of the board's cells and the row of digit keys are
+        -- such rows. Each meets the figure top to bottom, divides its width
+        -- equally and keeps a gap, and where the row is given the room every
+        -- control in it meets the figure outright. A control's text reaches
         -- config.minimum_text_contrast against what is behind it and its
         -- boundary config.minimum_boundary_contrast against the page; a marked
         -- cell stands off an unmarked one by config.minimum_state_separation
         -- and absent stands off exact by config.minimum_mark_separation. All
         -- of it holds down to config.narrowest_supported_width, at which
         -- nothing scrolls sideways.
+
+    @guarantee APuzzleIsMadeOnTheDevice
+        -- A puzzle comes from the engine's basic generator, asked on the
+        -- device for the tier the player chose with a seed drawn there.
+        -- Nothing is fetched and nothing is sent. The five tiers are offered
+        -- by number, config.first_tier first until the player has chosen
+        -- one, and after that the tier of the game last started.
+
+    @guarantee ATierClaimsNothing
+        -- A tier is a construction setting. Nothing here says a tier's
+        -- puzzles are harder or easier than another's.
+
+    @guarantee TheGameIsKept
+        -- When a puzzle is started and after every operation the board
+        -- admits, the game is written to this device: the board's record as
+        -- the engine writes it, the tier, the seed, and the generation and
+        -- random versions the engine names. It is one value under one key,
+        -- with a schema version of the game's own inside it. A device that
+        -- will not keep it costs the next visit, never play.
+
+    @guarantee AKeptGameIsHadAgain
+        -- On arrival a kept game is reopened from its record as the engine
+        -- reopens one, and play goes on from where it stood: digits, notes,
+        -- moves, undone moves and checks, and solved if it was solved. The
+        -- selection and the entry mode are not kept: no cell is selected
+        -- and entry is digits.
+
+    @guarantee AGameThatCannotBeHadAgainIsDiscardedAndSaid
+        -- Nothing found on the device is believed without being read: a
+        -- kept value that is not this schema's, names no tier of the five,
+        -- or holds a record the engine refuses to reopen, which a record of
+        -- another format version is, is removed from the device. The player
+        -- is told in words that the game could not be reopened, once, and is
+        -- offered a new puzzle. Nothing of it is shown.
 }
+
+-- A puzzle in play: what the player sees of the engine's board and what
+-- they may ask of it. Everything shown is read from what board.allium's
+-- Playing surface exposes, and everything asked is one of its seven
+-- operations.
+surface Puzzle {
+    context game: Game
+
+    exposes:
+        game.tier
+        game.entry_mode
+        game.selected_row
+        game.selected_column
+
+    provides:
+        SelectCell(game, row, column)
+        ChooseEntryMode(game, mode)
+        EnterDigit(game, digit)
+        EraseDigit(game)
+        CheckDigit(game)
+        Undo(game)
+        Redo(game)
+
+    @guarantee EntryGoesToTheSelectedCell
+        -- A digit entered goes to the selected cell and to no other. In
+        -- digits mode it asks board.allium's Place of that cell; in notes
+        -- mode it asks WriteMark when the cell's note lacks the digit and
+        -- StrikeMark when the note holds it. EraseDigit asks Erase of the
+        -- selected cell and CheckDigit asks CheckCell of it. Undo and Redo
+        -- ask the board's own.
+
+    @guarantee OnlyWhatTheBoardOffersIsOffered
+        -- Each of the five is offered exactly when board.allium's Playing
+        -- offers the operation it asks, read for the selected cell: a digit
+        -- in digits mode while the puzzle is unsolved and the cell is not
+        -- given; a digit in notes mode while the puzzle is unsolved and the
+        -- cell is empty and not given; EraseDigit and CheckDigit while the
+        -- puzzle is unsolved and the cell holds a digit of the player's
+        -- own; Undo and Redo as the board's can_undo and can_redo say. With
+        -- no cell selected, no digit, erasure or check is offered. A control
+        -- that is not offered is shown unavailable and asks nothing. The
+        -- standing digit entered again in digits mode asks nothing either,
+        -- as Place would refuse it.
+
+    @guarantee EveryStateIsToldInWords
+        -- Every cell is one named control. Its name is its row and its
+        -- column, then what it holds: its digit; or the word notes and its
+        -- marks in order while its note is shown and holds any; or the word
+        -- empty. Then, for each that applies: given, of a digit the puzzle
+        -- set; conflicts, of a digit a peer also holds; checked right or
+        -- checked wrong, of the answer to the latest check of that cell,
+        -- for as long as the cell holds the digit that check was about. The
+        -- selected cell reports itself pressed. None of these is carried by
+        -- colour alone: a given differs in weight and ground, and conflicts,
+        -- right and wrong each carry a glyph of their own.
+
+    @guarantee ACheckIsAnsweredInWords
+        -- The answer to a check is announced as it arrives, naming the cell
+        -- and the digit and saying right or wrong, and solved is announced
+        -- when the puzzle is solved.
+
+    @guarantee ACheckNeverTellsTheDigit
+        -- The answer to a check is yes or no about the digit standing in
+        -- the cell. No check reveals a digit, and a check is offered only
+        -- on a cell holding a digit of the player's own.
+
+    @guarantee TheSolutionIsNeverShown
+        -- Nothing this surface exposes is read from the solution except the
+        -- yes or no of a check the player asked for.
+
+    @guarantee TypedKeysAnswerAsTheKeysOnScreenDo
+        -- While a puzzle is in play and unsolved, the digits one to nine
+        -- typed on the device's keyboard enter as the digit keys on screen
+        -- do, and Backspace and Delete erase as the erase key does. While
+        -- the board holds focus the four arrow keys move the selection one
+        -- cell, stopping at the grid's edge. Every operation is also on
+        -- screen, so nothing needs a keyboard. Once the puzzle is solved no
+        -- key is claimed.
+
+    @guarantee SolvedIsSaidAndFinal
+        -- A solved puzzle says so in words and offers no entry: its board is
+        -- still shown, as it was solved, and a new puzzle is offered.
+}
+
+------------------------------------------------------------
+-- Open Questions
+------------------------------------------------------------
+
+-- generation.allium leaves open where puzzles are made, and its answer is
+-- the engine maintainer's. This game makes them on the device because the
+-- basic generator is the one that exists and it runs there in milliseconds;
+-- decision 0012 records that as provisional.
+open question "Where puzzles are made once the engine's designed generator exists - still on the device, from a set made ahead of time and carried here, or both?"
+
+-- board.allium keeps every check and asks whether anything is counted from
+-- them. This game counts nothing and shows no count.
+open question "What, if anything, is counted from the checks - wrong answers, checks made - and is it shown to the player?"
+
+-- A tier claims nothing about how its puzzles solve, so the tiers are
+-- offered by number. What a player is offered instead of a number waits on
+-- a rating the engine can stand behind.
+open question "What the tiers are called once effort.allium can rate a puzzle - a rated difficulty in place of a construction setting, or both?"

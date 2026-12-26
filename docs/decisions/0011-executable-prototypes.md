@@ -8,6 +8,13 @@ requires: []
 
 # Decision 0011: Executable models of specifications
 
+**Superseded by [Decision 0012](0012-the-engine-is-a-package.md).** The board landed, in
+the engine this game now installs as a package rather than in TypeScript under
+`src/lib/`, and its specification went with it. The model under `prototypes/board/` had
+served its purpose and was removed, with its two gates, `proto-typecheck` and
+`proto-test`, the `proto-accept` recipe, and the three packages and `mypy` that
+`pyproject.toml` pinned for it. What follows is the record as it was decided.
+
 *This game's first decision of its own. The ten before it came with the template.*
 
 ## Context

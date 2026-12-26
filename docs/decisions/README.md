@@ -31,7 +31,8 @@ the specifications under `docs/specs/`, and unresolved ones are recorded there a
 | [0008](0008-design-system-as-a-package.md) | The design system arrives as a package |
 | [0009](0009-rendered-from-the-template.md) | Rendered from the template |
 | [0010](0010-a-project-pages-site.md) | A project Pages site |
-| [0011](0011-executable-prototypes.md) | Executable models of specifications |
+| [0011](0011-executable-prototypes.md) | Executable models of specifications (superseded by 0012) |
+| [0012](0012-the-engine-is-a-package.md) | The engine arrives as a package |
 
 ## The numbering
 

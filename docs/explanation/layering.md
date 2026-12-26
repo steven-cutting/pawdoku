@@ -8,24 +8,28 @@ requires: []
 
 # Layering and dependency direction
 
-Three layers, and imports only ever run downwards.
+Four layers, and imports only ever run downwards.
 
 | Layer | May import | Must not |
 | --- | --- | --- |
-| `src/routes/` | components, ports, brand, config, the platform package | be imported by anything below it |
-| `src/lib/components/` | components, brand, config, platform components and types | import a port adapter or reach for a browser global |
-| `src/lib/ports/` | config | import a component or a route |
-| `@steven-cutting/biscuit-games` | nothing here | be copied back into `src/` |
+| `src/routes/` | components, the game, ports, brand, config, both packages | be imported by anything below it |
+| `src/lib/components/` | components, the game's types and pure functions, brand, config, platform components and types, the engine's types | import a port adapter, call the engine, or reach for a browser global |
+| `src/lib/game/` | port interfaces, config, the engine | import a component or a route, construct a port, or decide a rule the engine states |
+| `src/lib/ports/` | config | import a component, the game or a route |
+| `@steven-cutting/biscuit-games`, `@steven-cutting/pawdoku-wasm` | nothing here | be copied back into `src/` |
 
-`src/lib/config.ts` and `src/lib/brand.ts` sit below everything and import nothing. The
-package is below every layer: it is a dependency, so anything may name it and it names
+`src/lib/config.ts` and `src/lib/brand.ts` sit below everything and import no code. The
+packages are below every layer: each is a dependency, so anything may name it and it names
 nothing here.
 
-There is no rules layer yet. When this game has rules, they go in pure modules under
-`src/lib/` between the components and the ports, and the components row already says what
-a component may do with them: name a type, render a value, and call the callback it was
-handed. A component may not construct a port, reach for a browser global, or keep a fact
-the rules own as view state of its own.
+`src/lib/game/` is the rules layer, and it holds no rule of Sudoku. Those are the
+engine's. What it holds is what this game asks the engine and when: the game takes its
+ports as arguments, holds one of the engine's boards, and publishes the view a board hands
+back. A component may name one of its types, render a value it publishes and call the
+callback it was handed. A component may not construct a port, call the engine, reach for a
+browser global, or keep a fact the game owns as view state of its own. `Play` is handed
+the game; `Board`, `Pad` and `NewPuzzle` are handed plain values and callbacks, and none
+of the three knows a game exists.
 
 ## Why the direction matters
 
@@ -63,7 +67,7 @@ leaks between tests and hides the fact that the code reached outside its layer.
 
 ## Enforcement
 
-There is no import-boundary checker here: a three-directory frontend does not earn the
+There is no import-boundary checker here: a four-directory frontend does not earn the
 machinery. The direction is enforced by review, by the `svelte-change` and `review-change`
 skills, and by the shape of the tests: code in the wrong layer is usually code that is
 hard to test.

@@ -35,7 +35,7 @@
   });
 
   // One action, so the narrow story has a control to measure and
-  // MINIMUM_TOUCH_TARGET has a use; no chip, because this game has no state yet.
+  // MINIMUM_TOUCH_TARGET has a use; no chip, because this game's header carries none.
   const ACTIONS = [
     { icon: 'settings', label: 'Settings', popup: 'dialog', onclick: fn() }
   ] as const;

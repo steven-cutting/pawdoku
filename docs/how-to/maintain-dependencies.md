@@ -15,7 +15,9 @@ Every dependency is pinned to an exact version, in `package.json` and in
 One of them comes from a second registry: `@steven-cutting/biscuit-games` is read from
 GitHub Packages through the committed `.npmrc`, which scopes `@steven-cutting` there and
 holds no token. Moving it is its own section below, because what it carries is not only
-code.
+code. One more is not read from a registry at all yet: the engine,
+`@steven-cutting/pawdoku-wasm`, is a file under `vendor/`, and has a section of its own
+too.
 
 ## Check that the lockfiles still match
 
@@ -87,6 +89,47 @@ renders and the specifications it restates, so a bump is read before it is taken
 
 Nothing proposes this bump for you. There is no Dependabot here, and one would need the
 registry credential as a stored secret of its own.
+
+## Moving the engine package
+
+`@steven-cutting/pawdoku-wasm` is the engine: the WebAssembly this game plays through and
+the nine specifications it restates from. It has no published release yet, so
+`package.json` pins a file, `vendor/steven-cutting-pawdoku-wasm-<version>.tgz`, which is
+the package exactly as `npm pack` writes it.
+[Decision 0012](../decisions/0012-the-engine-is-a-package.md) records why, and what ends
+it.
+
+To take a newer build of the engine:
+
+1. In a checkout of `steven-cutting/libpawdoku` at the commit you are taking, build the
+   package. That repository's handbook covers its toolchain.
+
+   ```console
+   just wasm-build
+   ```
+
+2. Here, pack it into `vendor/`, pin it and relock, naming the checkout. The recipe
+   reaches no network.
+
+   ```console
+   just vendor-engine ../libpawdoku
+   ```
+
+3. Read the diff: one file replaced under `vendor/`, and in `package.json` and
+   `package-lock.json` one dependency line and one entry. Packing the same build twice
+   gives the same bytes, so a diff with nothing in it means nothing moved.
+4. Run `just sync`, then `just frontend-coverage`. `tests/engineSpecs.test.ts` fails by
+   design when a clause this game restates was reworded in the engine, or the pin and the
+   installed version disagree. A reworded clause is taken here as the engine states it,
+   never the other way round. `tests/game.test.ts` fails when the engine's behaviour
+   moved.
+5. A build that changes the record's format version costs every player the game they
+   have in play, which is discarded when it cannot be reopened. Say so in `CHANGELOG.md`.
+6. Record the libpawdoku commit in the commit message, and run `just check`.
+
+Once the package is published this section shrinks to the one above it: an exact version
+in `package.json`, `vendor/` and its recipe deleted, and the pin test in
+`tests/engineSpecs.test.ts` comparing the two outright.
 
 ## Moving the tooling package
 

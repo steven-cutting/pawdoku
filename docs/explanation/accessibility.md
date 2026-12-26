@@ -49,6 +49,28 @@ on, and a reduced-motion preference stops every animation whatever the setting s
   in its own workshop; this game's stories measure its arrangements, framed at the
   narrowest width, with axe over every render.
 
+## How this game pays it
+
+`pawdoku.allium` states each of these as a guarantee on its two surfaces, and the play
+surface is built to them.
+
+- **Every cell is a named control.** Its name is its row and column, then what it holds,
+  then each of given, conflicts, checked right and checked wrong that applies. The
+  selected cell reports itself pressed.
+- **None of those states is colour alone.** A given differs in weight and ground. A
+  conflict, a right answer and a wrong one each carry a glyph of their own, and take the
+  platform's three result colours, so the distances between them are the ones the
+  platform measures.
+- **The board is one tab stop.** The arrow keys move within it and stop at its edge. A
+  typed digit enters as the key on screen does, and every operation is also on screen, so
+  nothing needs a keyboard and nothing needs a pointer.
+- **What happens is said.** The answer to a check and a solved puzzle are announced
+  through a live region as well as shown.
+- **Nine across is the narrow case.** At the narrowest supported width a row of nine
+  cells, or of nine digit keys, cannot give each the touch target across. Each keeps it
+  top to bottom, the row divides equally and keeps a gap, which is the shape the
+  platform's own invariant allows, and the stories measure it.
+
 ## How this is checked
 
 By test, not by audit. Component tests query by accessible role and name, never by

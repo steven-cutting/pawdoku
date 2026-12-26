@@ -28,8 +28,9 @@ scripts are the checkers themselves, pinned to a release tag of
 Ruff is added on top of the inherited gate list so that Python this game adds is linted in
 a repository that gates everything else. None shipped when this was decided: the checkers
 moved into the package, and `scripts/` holds the first-run script and the browser
-preflight. [Decision 0011](0011-executable-prototypes.md) is where the executable models
-under `prototypes/` came in.
+preflight. [Decision 0011](0011-executable-prototypes.md) is where an executable model
+under `prototypes/` came in, and [Decision 0012](0012-the-engine-is-a-package.md) where it
+left, so none ships again.
 
 ## Consequences
 

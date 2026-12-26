@@ -30,53 +30,32 @@ named guarantee, it is testable.
 
 ## What the modules are
 
-Nine are the game's today. The root module under `docs/specs/`, named after this game,
-which [the documentation map](../README.md) names, states the six figures the
-platform states, so `tests/platformSpecs.test.ts` can hold the two equal, and one
-surface with one guarantee, so the specification is checked rather than merely
-present. `sudoku.allium` states the rules of classic Sudoku — the grid, what a setter
-may pose, what a player may do and when a puzzle is solved — and nothing about how any
-of it looks, so it imports nothing; a module that draws the rules imports both.
-`board.allium` states the puzzle in play, which the rules leave out: a note in every
-cell, the four moves a player makes and their exact undo and redo, the board as it stood
-after any move, the check of one cell against the solution, and the record a board is
-written to and had again from. It imports the rules alone and puts every placement and
-erasure to the rules' own moves, and it states a `contract`, as `human-solving.allium`
-does, which names what writing a record and reopening it must satisfy and no form for
-either.
-`solver.allium` states what `sudoku.allium` leaves a black box: the search that gives a
-set of givens its verdict — no solution, one or many — and the work that search may be
-seen to do, and nothing about how it is stored or made fast. It imports the rules and is
-not imported by them.
+One is the game's today. The root module under `docs/specs/`, named after this game,
+which [the documentation map](../README.md) names, states the six figures the platform
+states, so `tests/platformSpecs.test.ts` can hold the two equal, and what is the game's
+own to decide: where a puzzle comes from, the one game a device holds and how it is kept
+between visits, how a digit is entered, and the two surfaces a player meets, `Play` for
+the page and `Puzzle` for a puzzle in play on it.
 
-Five more say how a person solves a puzzle, which `solver.allium` excludes.
-`technique.allium` states the named techniques once — when each holds on a grid of digits
-and candidates and what it places or strikes — and the profile of a player: what they
-know, how much they hold in mind, how much of the grid they take in, and whether they
-keep marks. Four models stand on it and never import each other, because
-each is a different answer to what a limit does. In `reach.allium` a limit hides a
-deduction, so a puzzle is within a player's reach or it is not, and the next thing that
-player would find is a hint pitched at them. In `effort.allium` a limit makes a deduction
-dear, and a puzzle is priced end to end. In `lapse.allium` a limit lets marks fall
-behind until the player guesses, and a guess is the one thing that can be wrong.
-In `human-solving.allium` a limit changes what is noticed, kept in mind and got wrong,
-by chance: it specifies independently tunable cognition, experience, aids, fallible
-microsteps and seeded repeated assessments, and the projection from its finer
-description of a player to `technique.allium`'s profile, so that one player can be put
-through all four and the results compared.
-`technique.allium` defines 29 techniques, including bounded chains and explicit
-uniqueness premises, and records how eight of the nine questions it once left open
-were resolved; partial marking and the loads past subsets remain open.
-`lapse.allium` records the same of its own seven, each answer deliberately simpler than
-`human-solving.allium`'s, and leaves one open: whether a player stuck under a guess with
-no contradiction in sight should withdraw it. `effort.allium` remains coarse and retains its open questions,
-which name the answer `human-solving.allium` gives where it gives one. Its [owning explanation](human-solving.md) states the
-research basis and provisional parameter choices. These are behavioural contracts
-for a future simulator; passing the Allium gates is not an empirical validation.
-The platform's own three,
-`appearance.allium`, `operation.allium` and `play-surfaces.allium`, ship inside
-`@steven-cutting/biscuit-games` and are not imported: Allium has no cross-repository
-import, so a clause this game restates is held to the platform's text by test instead.
+Nine more are the engine's, and live under `docs/specs/` in `steven-cutting/libpawdoku`,
+the repository the engine is built in. `sudoku.allium` states the rules, `board.allium`
+the puzzle in play, `solver.allium` the search that says whether givens are well-posed
+and `generation.allium` how a program finds givens; `technique.allium`, `reach.allium`,
+`effort.allium`, `lapse.allium` and `human-solving.allium` say how a person solves one.
+Eight of them were written here and moved when the engine became a library;
+`generation.allium` was written there. All nine are changed there and nowhere else. The
+package `@steven-cutting/pawdoku-wasm` ships them under `specs/`, so the text arrives
+with the build of the engine it describes.
+[Decision 0012](../decisions/0012-the-engine-is-a-package.md) is the record.
+
+The platform's own three, `appearance.allium`, `operation.allium` and
+`play-surfaces.allium`, ship inside `@steven-cutting/biscuit-games` in the same way.
+
+None of the twelve is imported: Allium has no cross-repository import, so a clause this
+game restates is held to its owner's text by test instead,
+`tests/platformSpecs.test.ts` for the platform's and `tests/engineSpecs.test.ts` for the
+engine's. A restatement that fails its test is never reworded to pass. The clause is
+changed where it is owned and taken here as a version.
 
 ## Open questions are a feature
 
@@ -99,5 +78,5 @@ no scheme for satisfying it. How is this repository's business; `AGENTS.md` deci
 
 - [Work with the specifications](../how-to/work-with-the-specs.md)
 - [Accessibility](accessibility.md)
-- [Modelling a human Sudoku solver](human-solving.md)
 - [Decision 0003](../decisions/0003-specs-are-the-source-of-truth.md)
+- [Decision 0012](../decisions/0012-the-engine-is-a-package.md)

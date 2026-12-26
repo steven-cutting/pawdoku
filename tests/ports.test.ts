@@ -64,6 +64,18 @@ function sequenceSource(values: readonly number[]): Pick<Crypto, 'getRandomValue
   };
 }
 
+/** A random source whose every sixty-four-bit word is the one given. */
+function wordSource(word: bigint): Pick<Crypto, 'getRandomValues'> {
+  return {
+    getRandomValues<Target extends ArrayBufferView | null>(target: Target): Target {
+      if (target instanceof BigUint64Array) {
+        target[0] = word;
+      }
+      return target;
+    }
+  };
+}
+
 describe('storage port', () => {
   it('round-trips a value through the browser store', () => {
     const storage = createWebStorage(memoryStorage());
@@ -171,6 +183,35 @@ describe('random port', () => {
   it('wraps an offset that overruns the collection', () => {
     expect(createFakeRandom([4]).uniformChoice(['a', 'b', 'c'])).toBe('b');
     expect(createFakeRandom([]).uniformChoice(['a', 'b'])).toBe('a');
+  });
+
+  // `pawdoku.allium`'s `drawn_seed`: every whole number below `config.seed_limit`.
+  it('draws a seed as one sixty-four-bit word of the platform source', () => {
+    const limit = 2n ** 64n;
+
+    expect(createCryptoRandom(wordSource(0n)).seed()).toBe(0n);
+    expect(createCryptoRandom(wordSource(limit - 1n)).seed()).toBe(limit - 1n);
+  });
+
+  it('draws a seed from the real platform source by default', () => {
+    const seed = createCryptoRandom().seed();
+
+    expect(seed).toBeGreaterThanOrEqual(0n);
+    expect(seed).toBeLessThan(2n ** 64n);
+  });
+
+  it('walks fixed seeds in tests, on a count of their own', () => {
+    const random = createFakeRandom([1], [7n, 9n]);
+
+    expect(random.seed()).toBe(7n);
+    expect(random.uniformChoice(['a', 'b'])).toBe('b');
+    expect(random.seed()).toBe(9n);
+    expect(random.seed()).toBe(7n);
+  });
+
+  it('draws the seed zero where a test names none', () => {
+    expect(createFakeRandom().seed()).toBe(0n);
+    expect(createFakeRandom([0], []).seed()).toBe(0n);
   });
 
   it('refuses to draw from nothing', () => {

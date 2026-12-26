@@ -28,6 +28,20 @@ component that encodes a rule or draws this game's own data stays here for that 
 The question the boundary turns on is whether a second game would need the thing unchanged.
 A cell is a cell in any game; how many of them, and in what arrangement, is this game's.
 
+This game builds four components of its own on the platform's. `Board` draws its own
+cell, because the platform's `Tile` is a picture of a cell and a Sudoku cell is a control:
+it is selected, it holds notes, and it says more states than a mark has names for. It
+wears the platform's tokens, and its three states take the platform's three result
+colours. `Pad` arranges the platform's `Key` and `Switch`; `NewPuzzle` its
+`SegmentedControl` and `Button`; and `Play` assembles them under the platform's
+`HeaderBar`, with its `Modal`, `Notice`, `Announcer` and `PhysicalKeyboard`. A selectable
+cell that holds notes may be something a second grid game would need unchanged. That is
+a question for the platform when there is a second one, and not before.
+
+The rules are a third repository's. The engine, `@steven-cutting/pawdoku-wasm`, is built
+in `steven-cutting/libpawdoku` and held to this game's words the same way the platform is:
+[Decision 0012](../decisions/0012-the-engine-is-a-package.md).
+
 ## What is installed
 
 `@steven-cutting/biscuit-games` at the version `package.json` pins, exactly, from GitHub

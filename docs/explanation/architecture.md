@@ -38,18 +38,39 @@ repository name, so a local build and the deployed build differ in that value al
 ```text
 routes/           assembles the page, and is the only place a port is built
   └── components/ renders and handles interaction
-        └── ports/   every side effect, behind an interface
+        └── game/    what the game asks of the engine, and when
+              └── ports/   every side effect, behind an interface
 ```
 
-`src/lib/config.ts` and `src/lib/brand.ts` sit beneath all three and import nothing.
+`src/lib/config.ts` and `src/lib/brand.ts` sit beneath all four and import no code.
 
 The direction is one way and is described in
 [Layering and dependency direction](layering.md).
 
-There is no rules layer yet: the seed tree is a route, a lockup component and three
-ports. When this game has rules, they belong in pure modules under `src/lib/` between the
-components and the ports, fed their clock and randomness as arguments rather than
-imports, so that the whole of the behaviour is testable without a browser.
+## The engine
+
+The rules are not in this repository. `@steven-cutting/pawdoku-wasm` is the engine,
+compiled to WebAssembly from `steven-cutting/libpawdoku`, and it decides everything a rule
+decides: what a puzzle is, every move, a conflict, undo and redo, a check, solved, and the
+record a game is written to. [Decision 0012](../decisions/0012-the-engine-is-a-package.md)
+is the record.
+
+`src/lib/game/` is the layer between the components and the engine. `engine.ts` loads the
+WebAssembly, once, and only ever in the browser: the route calls it from `onMount`, so the
+prerendered page says it is loading and a browser replaces that. `game.svelte.ts` is the
+game. It holds one of the engine's boards, asks it for one operation at a time, and
+publishes the view the board hands back as the state the components draw. It also holds
+the three things the engine has no word for: which cell is selected, whether a digit is
+placed or written as a note, and when the game is written to the device. `cells.ts`,
+`kept.ts` and `tiers.ts` are pure functions beside it: the words a cell is named with, the
+kept game read back without being believed, and the tiers.
+
+A board is the engine's memory, which no garbage collector sees. The game frees the one it
+holds when another replaces it and when the page is left, and nothing else holds one.
+
+The engine has no effects of its own. Its one input from outside is the seed a puzzle is
+made from, which the game draws through the randomness port and hands over, so the whole
+of the behaviour runs in a test with fakes and the real engine.
 
 ## State
 
@@ -60,13 +81,20 @@ may already have written, so nothing found there is believed without being check
 
 | State | Where it lives | Lost when |
 | --- | --- | --- |
-| Whatever this game keeps between visits, such as a game in progress or its settings | Device storage, through the storage port, under one key with a schema version inside it | Browser data is cleared |
+| The game in play: the engine's record of the board, and the tier, seed and versions its puzzle was made from | Device storage, through the storage port, under the key `pawdoku` with a schema version inside it | Browser data is cleared, a new puzzle is started, or the installed engine refuses the record |
+| The selected cell and the entry mode | The game, in memory | The page is reloaded |
 | Whatever the game is saying at the moment | Nowhere at all | The page is reloaded |
+
+The record inside the kept value is the engine's and carries a format version of its own.
+The game does not read it. It hands it back to the engine, which refuses a record it
+cannot reopen, and a refused game is discarded and the player told.
 
 ## Side effects
 
 Five things reach outside the pure core: storage, randomness, the clock, the device's
-colour-scheme and reduced-motion preferences, and the device's keyboard. Each sits
+colour-scheme and reduced-motion preferences, and the device's keyboard. The game uses
+three of them today: storage for the kept game, randomness for a puzzle's seed, and the
+keyboard for typed digits. Each sits
 behind a port with a real adapter and an in-memory fake, so the entire application
 above them is testable without a browser. The first three are in `src/lib/ports/`; the
 last two are the platform's and arrive from `@steven-cutting/biscuit-games`. A side
